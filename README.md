@@ -25,10 +25,22 @@ npm test
 npm run build
 ```
 
-## Split Production Deployment (Vercel + Render)
+## Production Deployment (Render)
 
-Because Vercel serverless functions do not host persistent Socket.IO WebSocket rooms, deploy in two parts:
+Live: https://five-alive-multiplayer.onrender.com
 
-1. **Backend (Render)**: Create a Web Service from this repo using `render.yaml` (`npm install && npm run build`, start with `npm start`).
-2. **Frontend (Vercel)**: Import this repo in Vercel (`vercel.json` is preconfigured) and set environment variable:
-   - `VITE_SERVER_URL` = your Render service URL (e.g. `https://five-alive-server.onrender.com`)
+The whole app runs as **one Render web service**: the Node server serves the built React client and hosts Socket.IO on the same URL, so no extra configuration is needed.
+
+1. In Render, choose **New → Blueprint** and connect this repo. It reads `render.yaml`:
+   - Build: `npm install --include=dev && npm run build` (`--include=dev` is required because `NODE_ENV=production` would otherwise skip the TypeScript/Vite/tsx dev dependencies)
+   - Start: `npm start`
+   - Health check: `/api/health`
+2. Every push to `main` redeploys automatically.
+
+Notes on the free plan:
+- The service sleeps after ~15 minutes idle; the next visit takes ~30–60s to wake it.
+- Game rooms live in memory, so a restart or redeploy ends games in progress.
+
+### Optional: frontend on Vercel
+
+Vercel can't host persistent WebSocket connections, but it can serve the static client. `vercel.json` is preconfigured; set the environment variable `VITE_SERVER_URL` to the Render URL (e.g. `https://five-alive-multiplayer.onrender.com`) so the client connects to the Render server. Without it, a `*.vercel.app` deployment runs only the in-browser vs-AI mode.
