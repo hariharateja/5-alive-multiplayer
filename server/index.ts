@@ -9,6 +9,8 @@ import {
   changeSeatColor,
   createRoom,
   forfeitTurnLoseLife,
+  isBotDifficulty,
+  setBotDifficulty,
   joinRoom,
   playCard,
   removePlayerFromLobby,
@@ -206,13 +208,19 @@ io.on('connection', (socket) => {
     }
   );
 
-  socket.on('add_bot', (ack?: (res: { ok: boolean; error?: string }) => void) => {
+  type Ack = (res: { ok: boolean; error?: string }) => void;
+
+  // Accepts either (ack) from older clients or ({ difficulty }, ack).
+  socket.on('add_bot', (payloadOrAck?: { difficulty?: unknown } | Ack, maybeAck?: Ack) => {
+    const ack = typeof payloadOrAck === 'function' ? payloadOrAck : maybeAck;
+    const payload = typeof payloadOrAck === 'function' ? undefined : payloadOrAck;
     const ctx = socketToRoom.get(socket.id);
     if (!ctx) return;
     const room = rooms.get(ctx.roomCode);
     if (!room) return;
 
-    const result = addBotToRoom(room, ctx.playerId);
+    const difficulty = isBotDifficulty(payload?.difficulty) ? payload.difficulty : 'medium';
+    const result = addBotToRoom(room, ctx.playerId, difficulty);
     if (!result.ok) {
       ack?.({ ok: false, error: result.error });
       return;
@@ -220,6 +228,27 @@ io.on('connection', (socket) => {
     ack?.({ ok: true });
     broadcastRoomState(room);
   });
+
+  socket.on(
+    'set_bot_difficulty',
+    (payload: { botId?: unknown; difficulty?: unknown }, ack?: Ack) => {
+      const ctx = socketToRoom.get(socket.id);
+      if (!ctx) return;
+      const room = rooms.get(ctx.roomCode);
+      if (!room) return;
+      if (typeof payload?.botId !== 'string' || !isBotDifficulty(payload.difficulty)) {
+        ack?.({ ok: false, error: 'Invalid bot difficulty.' });
+        return;
+      }
+      const result = setBotDifficulty(room, ctx.playerId, payload.botId, payload.difficulty);
+      if (!result.ok) {
+        ack?.({ ok: false, error: result.error });
+        return;
+      }
+      ack?.({ ok: true });
+      broadcastRoomState(room);
+    }
+  );
 
   socket.on(
     'remove_player',

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import type { ClientGameState, SeatColor } from '@shared/types';
+import type { BotDifficulty, ClientGameState, SeatColor } from '@shared/types';
 import {
   addBotToRoom,
+  setBotDifficulty,
   changeSeatColor,
   createRoom,
   forfeitTurnLoseLife,
@@ -232,16 +233,32 @@ export const App: React.FC = () => {
     setErrorMsg(null);
   };
 
-  const handleAddBot = () => {
+  const handleAddBot = (difficulty: BotDifficulty) => {
     if (isLocalMode && localRoomRef.current) {
-      const res = addBotToRoom(localRoomRef.current, LOCAL_PLAYER_ID);
+      const res = addBotToRoom(localRoomRef.current, LOCAL_PLAYER_ID, difficulty);
       if (!res.ok) showError(res.error);
       syncLocalState();
       return;
     }
-    socketRef.current?.emit('add_bot', (res: { ok: boolean; error?: string }) => {
+    socketRef.current?.emit('add_bot', { difficulty }, (res: { ok: boolean; error?: string }) => {
       if (!res.ok) showError(res.error);
     });
+  };
+
+  const handleSetBotDifficulty = (botId: string, difficulty: BotDifficulty) => {
+    if (isLocalMode && localRoomRef.current) {
+      const res = setBotDifficulty(localRoomRef.current, LOCAL_PLAYER_ID, botId, difficulty);
+      if (!res.ok) showError(res.error);
+      syncLocalState();
+      return;
+    }
+    socketRef.current?.emit(
+      'set_bot_difficulty',
+      { botId, difficulty },
+      (res: { ok: boolean; error?: string }) => {
+        if (!res.ok) showError(res.error);
+      }
+    );
   };
 
   const handleRemovePlayer = (targetPlayerId: string) => {
@@ -338,6 +355,7 @@ export const App: React.FC = () => {
           onJoinRoom={handleJoinRoom}
           onStartLocalMatch={handleStartLocalMatch}
           onAddBot={handleAddBot}
+          onSetBotDifficulty={handleSetBotDifficulty}
           onRemovePlayer={handleRemovePlayer}
           onSelectColor={handleSelectColor}
           onStartGame={handleStartGame}

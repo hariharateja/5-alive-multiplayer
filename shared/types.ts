@@ -62,6 +62,8 @@ export type AnyDeckCard = PlayableCard | AliveCard | RuleCard;
 
 export type TurnDirection = 1 | -1; // 1 = clockwise, -1 = counter-clockwise
 
+export type BotDifficulty = 'easy' | 'medium' | 'hard';
+
 export type GamePhase = 'lobby' | 'playing' | 'round_over' | 'game_over';
 
 export interface PublicPlayer {
@@ -71,6 +73,7 @@ export interface PublicPlayer {
   seatColor: SeatColor;
   isHost: boolean;
   isBot: boolean;
+  botDifficulty?: BotDifficulty;
   connected: boolean;
   eliminated: boolean;
   handCount: number;

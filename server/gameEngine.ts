@@ -13,6 +13,7 @@ import type {
   PublicPlayer,
   SeatColor,
   TurnDirection,
+  BotDifficulty,
 } from '../shared/types.ts';
 
 export interface InternalPlayer {
@@ -23,6 +24,7 @@ export interface InternalPlayer {
   seatColor: SeatColor;
   isHost: boolean;
   isBot: boolean;
+  botDifficulty?: BotDifficulty;
   connected: boolean;
   eliminated: boolean;
   hand: PlayableCard[];
@@ -164,9 +166,16 @@ export function joinRoom(
   return { ok: true, player };
 }
 
+export const BOT_DIFFICULTIES: readonly BotDifficulty[] = ['easy', 'medium', 'hard'];
+
+export function isBotDifficulty(value: unknown): value is BotDifficulty {
+  return typeof value === 'string' && (BOT_DIFFICULTIES as readonly string[]).includes(value);
+}
+
 export function addBotToRoom(
   room: RoomState,
-  requestedById: string
+  requestedById: string,
+  difficulty: BotDifficulty = 'medium'
 ): { ok: true; bot: InternalPlayer } | { ok: false; error: string } {
   const requester = room.players.find((p) => p.id === requestedById);
   if (!requester?.isHost) {
@@ -196,6 +205,7 @@ export function addBotToRoom(
     seatColor: color,
     isHost: false,
     isBot: true,
+    botDifficulty: difficulty,
     connected: true,
     eliminated: false,
     hand: [],
@@ -206,6 +216,27 @@ export function addBotToRoom(
   room.lastActionSummary = `${bot.name} took a seat.`;
   appendLog(room, createLog('system', room.lastActionSummary, { actorId: bot.id, actorColor: bot.seatColor }));
   return { ok: true, bot };
+}
+
+export function setBotDifficulty(
+  room: RoomState,
+  requestedById: string,
+  botId: string,
+  difficulty: BotDifficulty
+): { ok: true } | { ok: false; error: string } {
+  const requester = room.players.find((p) => p.id === requestedById);
+  if (!requester?.isHost) {
+    return { ok: false, error: 'Only the host can change bot difficulty.' };
+  }
+  if (room.phase !== 'lobby') {
+    return { ok: false, error: 'Bot difficulty can only be changed in the lobby.' };
+  }
+  const bot = room.players.find((p) => p.id === botId);
+  if (!bot?.isBot) {
+    return { ok: false, error: 'That player is not a bot.' };
+  }
+  bot.botDifficulty = difficulty;
+  return { ok: true };
 }
 
 export function removePlayerFromLobby(
@@ -834,6 +865,7 @@ export function toClientGameState(
       seatColor: p.seatColor,
       isHost: p.isHost,
       isBot: p.isBot,
+      botDifficulty: p.isBot ? (p.botDifficulty ?? 'medium') : undefined,
       connected: p.connected,
       eliminated: p.eliminated,
       handCount: p.hand.length,

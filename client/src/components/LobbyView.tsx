@@ -12,9 +12,33 @@ import {
   Users,
 } from 'lucide-react';
 import { SEAT_COLORS } from '@shared/deck';
-import type { ClientGameState, SeatColor } from '@shared/types';
+import type { BotDifficulty, ClientGameState, SeatColor } from '@shared/types';
 import { AliveCardTile } from './AliveCardTile';
 import { CARD_PALETTE } from './GameCard';
+
+const DIFFICULTIES: BotDifficulty[] = ['easy', 'medium', 'hard'];
+
+const DIFFICULTY_STYLE: Record<BotDifficulty, { label: string; className: string; hint: string }> = {
+  easy: {
+    label: 'EASY',
+    className: 'bg-emerald-500/20 text-emerald-300',
+    hint: 'Plays a random legal card',
+  },
+  medium: {
+    label: 'MEDIUM',
+    className: 'bg-cyan-500/20 text-cyan-300',
+    hint: 'Plays its highest number card',
+  },
+  hard: {
+    label: 'HARD',
+    className: 'bg-rose-500/20 text-rose-300',
+    hint: 'Thinks ahead by playing out the rest of the round',
+  },
+};
+
+function nextDifficulty(d: BotDifficulty): BotDifficulty {
+  return DIFFICULTIES[(DIFFICULTIES.indexOf(d) + 1) % DIFFICULTIES.length];
+}
 
 interface LobbyViewProps {
   gameState: ClientGameState | null;
@@ -23,7 +47,8 @@ interface LobbyViewProps {
   onCreateRoom: (name: string) => void;
   onJoinRoom: (roomCode: string, name: string) => void;
   onStartLocalMatch: (name: string) => void;
-  onAddBot: () => void;
+  onAddBot: (difficulty: BotDifficulty) => void;
+  onSetBotDifficulty: (botId: string, difficulty: BotDifficulty) => void;
   onRemovePlayer: (playerId: string) => void;
   onSelectColor: (color: SeatColor) => void;
   onStartGame: () => void;
@@ -39,6 +64,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   onJoinRoom,
   onStartLocalMatch,
   onAddBot,
+  onSetBotDifficulty,
   onRemovePlayer,
   onSelectColor,
   onStartGame,
@@ -48,6 +74,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const [playerName, setPlayerName] = useState('');
   const [joinCode, setJoinCode] = useState('');
   const [copied, setCopied] = useState(false);
+  const [newBotDifficulty, setNewBotDifficulty] = useState<BotDifficulty>('medium');
 
   const connected = serverStatus === 'connected';
 
@@ -308,7 +335,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   {isHost && idx === gameState.players.length && (
                     <button
                       type="button"
-                      onClick={onAddBot}
+                      onClick={() => onAddBot(newBotDifficulty)}
                       className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 flex items-center gap-1 cursor-pointer"
                     >
                       <Bot className="w-3.5 h-3.5" />
@@ -347,6 +374,27 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                         BOT
                       </span>
                     )}
+                    {player.isBot && (() => {
+                      const level = player.botDifficulty ?? 'medium';
+                      const style = DIFFICULTY_STYLE[level];
+                      return isHost ? (
+                        <button
+                          type="button"
+                          onClick={() => onSetBotDifficulty(player.id, nextDifficulty(level))}
+                          title={`${style.hint}. Click to change difficulty.`}
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer hover:brightness-125 ${style.className}`}
+                        >
+                          {style.label}
+                        </button>
+                      ) : (
+                        <span
+                          title={style.hint}
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${style.className}`}
+                        >
+                          {style.label}
+                        </span>
+                      );
+                    })()}
                   </div>
                   <div className="flex items-center gap-1 mt-2">
                     {player.aliveCards.map((c) => (
@@ -380,11 +428,36 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                 : 'Waiting for host to start the game...'}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {isHost && gameState.players.length < 6 && (
+              <div
+                role="radiogroup"
+                aria-label="Difficulty for new bots"
+                className="flex items-center rounded-xl bg-slate-900/70 border border-slate-700 p-1"
+              >
+                {DIFFICULTIES.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    role="radio"
+                    aria-checked={newBotDifficulty === d}
+                    onClick={() => setNewBotDifficulty(d)}
+                    title={DIFFICULTY_STYLE[d].hint}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${
+                      newBotDifficulty === d
+                        ? DIFFICULTY_STYLE[d].className
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {DIFFICULTY_STYLE[d].label}
+                  </button>
+                ))}
+              </div>
+            )}
             {isHost && gameState.players.length < 6 && (
               <button
                 type="button"
-                onClick={onAddBot}
+                onClick={() => onAddBot(newBotDifficulty)}
                 className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-sm font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Bot className="w-4 h-4" />
