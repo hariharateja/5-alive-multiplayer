@@ -18,10 +18,11 @@ import { CARD_PALETTE } from './GameCard';
 
 interface LobbyViewProps {
   gameState: ClientGameState | null;
-  connected: boolean;
+  serverStatus: 'connected' | 'connecting' | 'unconfigured';
   errorMsg: string | null;
   onCreateRoom: (name: string) => void;
   onJoinRoom: (roomCode: string, name: string) => void;
+  onStartLocalMatch: (name: string) => void;
   onAddBot: () => void;
   onRemovePlayer: (playerId: string) => void;
   onSelectColor: (color: SeatColor) => void;
@@ -32,10 +33,11 @@ interface LobbyViewProps {
 
 export const LobbyView: React.FC<LobbyViewProps> = ({
   gameState,
-  connected,
+  serverStatus,
   errorMsg,
   onCreateRoom,
   onJoinRoom,
+  onStartLocalMatch,
   onAddBot,
   onRemovePlayer,
   onSelectColor,
@@ -47,6 +49,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   const [joinCode, setJoinCode] = useState('');
   const [copied, setCopied] = useState(false);
 
+  const connected = serverStatus === 'connected';
+
   if (!gameState) {
     return (
       <div className="min-h-screen table-felt flex flex-col items-center justify-center p-4">
@@ -56,10 +60,18 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-amber-300 mb-4">
               <span
                 className={`w-2 h-2 rounded-full ${
-                  connected ? 'bg-emerald-400' : 'bg-rose-400 animate-pulse'
+                  serverStatus === 'connected'
+                    ? 'bg-emerald-400'
+                    : serverStatus === 'connecting'
+                      ? 'bg-amber-400 animate-pulse'
+                      : 'bg-cyan-400'
                 }`}
               />
-              {connected ? 'Multiplayer Server Connected' : 'Connecting to server...'}
+              {serverStatus === 'connected'
+                ? 'Online Multiplayer Server Connected'
+                : serverStatus === 'connecting'
+                  ? 'Connecting to online server...'
+                  : 'Instant Browser Mode Ready (Online Server Not Configured)'}
             </div>
 
             <div className="inline-block bg-slate-900/90 border-2 border-white/20 rounded-2xl px-7 py-4 shadow-2xl mb-3">
@@ -102,12 +114,33 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
               />
             </div>
 
+            {/* Instant Solo vs AI Bots Mode */}
+            <div className="rounded-xl bg-gradient-to-r from-emerald-500/15 via-cyan-500/15 to-blue-500/15 border border-emerald-400/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display font-bold text-white text-base flex items-center gap-2">
+                  <Bot className="w-4 h-4 text-emerald-300" />
+                  Play vs AI Bots (Instant)
+                </h3>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Start a 2–6 player match right in your browser — works offline too.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onStartLocalMatch(playerName.trim() || 'Hari')}
+                className="shrink-0 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-black text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-lg"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                Play Solo
+              </button>
+            </div>
+
             <div className="grid sm:grid-cols-2 gap-4 pt-1">
               {/* Create Room */}
               <div className="rounded-xl bg-slate-800/50 border border-slate-700/60 p-4 flex flex-col justify-between">
                 <div>
                   <h3 className="font-display font-bold text-white text-base mb-1">
-                    Host a New Table
+                    Host Online Table
                   </h3>
                   <p className="text-xs text-slate-400 mb-4">
                     Get a 5-letter room code for up to 6 players (humans or AI bots).
