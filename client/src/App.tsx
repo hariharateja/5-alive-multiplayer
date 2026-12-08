@@ -18,6 +18,7 @@ import { chooseBotCard } from '../../server/bot';
 import { LobbyView } from './components/LobbyView';
 import { TableView } from './components/TableView';
 import { RuleCardModal } from './components/RuleCardModal';
+import { CommsDock } from './components/CommsDock';
 
 const SESSION_KEY = 'five_alive_session';
 const LOCAL_PLAYER_ID = 'local-p1';
@@ -373,6 +374,10 @@ export const App: React.FC = () => {
           onLeaveRoom={handleLeaveRoom}
           onOpenRules={() => setRulesOpen(true)}
         />
+      )}
+
+      {!isLocalMode && gameState && socketRef.current && (
+        <CommsDock key={gameState.roomCode} socket={socketRef.current} gameState={gameState} />
       )}
 
       <RuleCardModal open={rulesOpen} onClose={() => setRulesOpen(false)} />

@@ -118,3 +118,28 @@ export interface RoomSummary {
   maxPlayers: 6;
   phase: GamePhase;
 }
+
+export interface ChatMessage {
+  id: string;
+  playerId: string;
+  name: string;
+  seatColor: SeatColor;
+  text: string;
+  timestamp: number;
+}
+
+export interface VoiceMember {
+  playerId: string;
+  muted: boolean;
+}
+
+/** WebRTC signalling payload relayed by the server between two voice members. */
+export type VoiceSignal =
+  | { type: 'offer' | 'answer'; sdp: string }
+  | { type: 'candidate'; candidate: { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null; usernameFragment?: string | null } };
+
+export interface IceServerConfig {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}

@@ -41,6 +41,14 @@ Notes on the free plan:
 - The service sleeps after ~15 minutes idle; the next visit takes ~30–60s to wake it.
 - Game rooms live in memory, so a restart or redeploy ends games in progress.
 
+### Chat & voice
+
+Online rooms have a text chat and voice chat (left-edge buttons). Voice connects players' browsers directly with WebRTC; the server only relays connection setup. Most players connect via the built-in public STUN servers. Players on strict networks (some mobile carriers, offices) also need a TURN relay. To add one, set these on the Render service:
+
+- `TURN_URLS` (comma-separated, e.g. `turn:global.relay.example.com:3478`)
+- `TURN_USERNAME`
+- `TURN_CREDENTIAL`
+
 ### Optional: frontend on Vercel
 
 Vercel can't host persistent WebSocket connections, but it can serve the static client. `vercel.json` is preconfigured; set the environment variable `VITE_SERVER_URL` to the Render URL (e.g. `https://five-alive-multiplayer.onrender.com`) so the client connects to the Render server. Without it, a `*.vercel.app` deployment runs only the in-browser vs-AI mode.

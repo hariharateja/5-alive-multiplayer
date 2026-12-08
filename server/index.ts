@@ -20,6 +20,12 @@ import {
   type RoomState,
 } from './gameEngine.ts';
 import { chooseBotCard } from './bot.ts';
+import {
+  forgetRoomComms,
+  forgetSocketComms,
+  leaveVoice,
+  registerCommsHandlers,
+} from './comms.ts';
 import type { SeatColor } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT ?? 3001);
@@ -120,6 +126,13 @@ if (fs.existsSync(distClientDir)) {
 }
 
 io.on('connection', (socket) => {
+  registerCommsHandlers(
+    io,
+    socket,
+    () => socketToRoom.get(socket.id),
+    (code) => rooms.get(code)
+  );
+
   socket.on(
     'create_room',
     (
@@ -367,6 +380,7 @@ io.on('connection', (socket) => {
   socket.on('leave_room', () => {
     const ctx = socketToRoom.get(socket.id);
     if (!ctx) return;
+    leaveVoice(io, socket.id, ctx);
     socketToRoom.delete(socket.id);
     socket.leave(ctx.roomCode);
 
@@ -379,6 +393,7 @@ io.on('connection', (socket) => {
       if (!hasHumans) {
         clearBotTimer(room.roomCode);
         rooms.delete(room.roomCode);
+        forgetRoomComms(room.roomCode);
         return;
       }
     } else {
@@ -389,8 +404,10 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
+    forgetSocketComms(socket.id);
     const ctx = socketToRoom.get(socket.id);
     if (!ctx) return;
+    leaveVoice(io, socket.id, ctx);
     socketToRoom.delete(socket.id);
 
     const room = rooms.get(ctx.roomCode);
