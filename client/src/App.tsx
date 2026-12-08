@@ -53,11 +53,12 @@ export const App: React.FC = () => {
       socketUrl = envServerUrl.trim();
     } else if (window.location.port === '5173') {
       socketUrl = `${window.location.protocol}//${window.location.hostname}:3001`;
-    } else if (!isLocalhost) {
+    } else if (!isLocalhost && window.location.hostname.endsWith('.vercel.app')) {
       // Static Vercel deployment without VITE_SERVER_URL configured yet
       setServerStatus('unconfigured');
       return;
     }
+    // Otherwise (e.g. served by the Node server on Render) connect same-origin.
 
     const socket = io(socketUrl, {
       transports: ['websocket', 'polling'],
