@@ -19,7 +19,7 @@ import {
   toClientGameState,
   type RoomState,
 } from './gameEngine.ts';
-import { chooseBotCard } from './bot.ts';
+import { botThinkDelayMs, chooseBotCard } from './bot.ts';
 import {
   forgetRoomComms,
   forgetSocketComms,
@@ -107,7 +107,7 @@ function scheduleBotTurnIfNeeded(room: RoomState): void {
       forfeitTurnLoseLife(room, currentPlayer.id);
     }
     broadcastRoomState(room);
-  }, 950);
+  }, botThinkDelayMs(room, currentPlayer.id));
 
   botTimers.set(room.roomCode, timer);
 }

@@ -10,7 +10,7 @@ import {
   toClientGameState,
   type RoomState,
 } from './gameEngine.ts';
-import { chooseBotCard } from './bot.ts';
+import { botThinkDelayMs, chooseBotCard, chooseGreedyCard } from './bot.ts';
 import type { BotDifficulty, NumberCard, WildCard } from '../shared/types.ts';
 
 function numCard(id: string, value: NumberCard['value']): NumberCard {
@@ -137,5 +137,47 @@ describe('Bot difficulty', () => {
   it('medium beats easy and hard beats both over many games', () => {
     expect(winRate('medium', 'easy', 200)).toBeGreaterThan(0.7);
     expect(winRate('hard', 'medium', 120)).toBeGreaterThan(0.55);
+  }, 60000);
+});
+
+describe('Bot thinking time', () => {
+  it('varies, stays within bounds, and is quick when the move is forced', () => {
+    const room = twoPlayerRoom();
+    const bot = room.players[1];
+    room.currentTurnPlayerId = bot.id;
+    room.runningTotal = 5;
+    bot.hand = [numCard('a', 1), numCard('b', 2), numCard('c', 3), wildCard('w', 'skip')];
+    const delays = Array.from({ length: 200 }, () => botThinkDelayMs(room, bot.id));
+    expect(Math.min(...delays)).toBeGreaterThanOrEqual(500);
+    expect(Math.max(...delays)).toBeLessThanOrEqual(4500);
+    expect(new Set(delays).size).toBeGreaterThan(50);
+
+    bot.hand = [numCard('a', 1)];
+    for (let i = 0; i < 50; i++) expect(botThinkDelayMs(room, bot.id)).toBeLessThanOrEqual(1000);
+  });
+});
+
+describe('Learned Medium bot', () => {
+  it('beats the old greedy rules at a 6-player table', () => {
+    let wins = 0;
+    const games = 600;
+    for (let g = 0; g < games; g++) {
+      const room = createRoom('SIX01', 'Seat0', 'p0', 't0', seededRng(7000 + g));
+      for (let i = 1; i < 6; i++) addBotToRoom(room, 'p0', 'medium');
+      const smartSeat = room.players[g % 6].id;
+      startGame(room, 'p0');
+      for (let guard = 0; guard < 20000 && room.phase !== 'game_over'; guard++) {
+        if (room.phase === 'round_over') {
+          startNextRound(room, 'p0');
+          continue;
+        }
+        const id = room.currentTurnPlayerId!;
+        const cardId = id === smartSeat ? chooseBotCard(room, id, 'medium') : chooseGreedyCard(room, id);
+        if (cardId) playCard(room, id, cardId);
+        else forfeitTurnLoseLife(room, id);
+      }
+      if (room.winnerId === smartSeat) wins++;
+    }
+    expect(wins / games).toBeGreaterThan(0.2); // fair share is 1/6 ≈ 0.167
   }, 60000);
 });

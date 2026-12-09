@@ -14,7 +14,7 @@ import {
   toClientGameState,
   type RoomState,
 } from '../../server/gameEngine';
-import { chooseBotCard } from '../../server/bot';
+import { botThinkDelayMs, chooseBotCard } from '../../server/bot';
 import { LobbyView } from './components/LobbyView';
 import { TableView } from './components/TableView';
 import { RuleCardModal } from './components/RuleCardModal';
@@ -141,7 +141,7 @@ export const App: React.FC = () => {
         forfeitTurnLoseLife(latestRoom, currentPlayer.id);
       }
       syncLocalState();
-    }, 800);
+    }, botThinkDelayMs(room, currentPlayer.id));
 
     return () => window.clearTimeout(timer);
   }, [isLocalMode, gameState]);

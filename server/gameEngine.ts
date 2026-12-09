@@ -303,7 +303,7 @@ function flipOneLifeCard(player: InternalPlayer): boolean {
   return true;
 }
 
-function getNextActivePlayerId(
+export function getNextActivePlayerId(
   room: RoomState,
   fromPlayerId: string,
   steps: number = 1

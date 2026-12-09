@@ -9,7 +9,8 @@
     "dev:client": "vite --port 5173",
     "build": "tsc --noEmit && vite build",
     "start": "NODE_ENV=production tsx server/index.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "train:bot": "tsx scripts/train-bot.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
