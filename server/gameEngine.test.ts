@@ -76,7 +76,7 @@ describe('5 Alive Complete 108-Card Inventory', () => {
 });
 
 describe('5 Alive Game Engine', () => {
-  it('supports a full 6-player deal with 10 cards each and 17 in draw pile', () => {
+  it('supports a full 6-player deal with 7 cards each and 35 in draw pile', () => {
     const room = createRoom('ABCDE', 'Host', 'p1', 'tok1');
     joinRoom(room, 'P2', 'p2', 'tok2');
     joinRoom(room, 'P3', 'p3', 'tok3');
@@ -88,9 +88,9 @@ describe('5 Alive Game Engine', () => {
     const startRes = startGame(room, 'p1');
     expect(startRes.ok).toBe(true);
     expect(room.phase).toBe('playing');
-    expect(room.drawPile).toHaveLength(77 - 60);
+    expect(room.drawPile).toHaveLength(77 - 42);
     for (const p of room.players) {
-      expect(p.hand).toHaveLength(10);
+      expect(p.hand).toHaveLength(7);
       expect(p.aliveCards.filter((c) => c.alive)).toHaveLength(5);
     }
   });

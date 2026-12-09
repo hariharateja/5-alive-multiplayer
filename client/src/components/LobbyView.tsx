@@ -424,7 +424,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             {gameState.players.length < 2
               ? 'Need at least 2 players (or add an AI Bot) to start.'
               : isHost
-                ? 'Ready to deal 10 cards to each player!'
+                ? 'Ready to deal 7 cards to each player!'
                 : 'Waiting for host to start the game...'}
           </div>
 

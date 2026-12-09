@@ -51,7 +51,7 @@ export interface RoomState {
 
 const MAX_PLAYERS = 6;
 const MIN_PLAYERS = 2;
-const INITIAL_HAND_SIZE = 10;
+const INITIAL_HAND_SIZE = 7;
 const MAX_LOGS = 60;
 
 let logCounter = 1;

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -29,6 +29,31 @@ interface TableViewProps {
   onOpenRules: () => void;
 }
 
+const CARD_W = 88; // GameCard size="md" is w-22
+const HAND_FAN_HEIGHT = 172;
+
+/**
+ * Where card i of n sits in the held-hand fan. Every card is rotated around one
+ * shared pivot far below the hand, so the cards trace a gentle circular arc
+ * the way they do when held. The radius shrinks to keep the fan inside `width`.
+ */
+function fanSlot(i: number, n: number, width: number) {
+  if (n <= 1) return { x: 0, y: 0, angle: 0 };
+  const offset = i - (n - 1) / 2;
+  const maxSpread = Math.min(34, 5.5 * (n - 1)); // total arc in degrees
+  const step = maxSpread / (n - 1);
+  const halfRad = ((maxSpread / 2) * Math.PI) / 180;
+  // Leave room for the outer cards' tilted top corners (card is 128px tall).
+  const usable = Math.max(width - CARD_W - 2 * 128 * Math.sin(halfRad) - 8, 120) / 2;
+  const radius = Math.min(760, usable / Math.sin(halfRad), 65 * (n - 1) / (2 * Math.sin(halfRad)));
+  const theta = (offset * step * Math.PI) / 180;
+  return {
+    x: radius * Math.sin(theta),
+    y: radius * (1 - Math.cos(theta)),
+    angle: offset * step,
+  };
+}
+
 export const TableView: React.FC<TableViewProps> = ({
   gameState,
   errorMsg,
@@ -42,6 +67,15 @@ export const TableView: React.FC<TableViewProps> = ({
   const [showLog, setShowLog] = useState(false);
   const [copied, setCopied] = useState(false);
   const [hoveredCard, setHoveredCard] = useState<PlayableCard | null>(null);
+  const handRef = useRef<HTMLDivElement>(null);
+  const [handWidth, setHandWidth] = useState(600);
+  useEffect(() => {
+    const el = handRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setHandWidth(entry.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [gameState.phase]);
 
   const me = gameState.players.find((p) => p.id === gameState.myPlayerId);
   const isMyTurn =
@@ -428,17 +462,34 @@ export const TableView: React.FC<TableViewProps> = ({
             </div>
 
             {/* Hand Cards */}
-            <div className="flex items-center gap-2.5 overflow-x-auto pb-2 pt-3 px-1">
-              {gameState.myHand.map((card) => {
+            <div
+              ref={handRef}
+              className="relative mx-auto mt-2 mb-1"
+              style={{ height: HAND_FAN_HEIGHT }}
+            >
+              {gameState.myHand.map((card, i) => {
                 const canPlay = isMyTurn && playableSet.has(card.id);
                 const wouldBust =
                   card.category === 'number' &&
                   gameState.runningTotal + card.value > 21;
 
+                const { x, y, angle } = fanSlot(i, gameState.myHand.length, handWidth);
+                const isHovered = hoveredCard?.id === card.id;
+
                 return (
                   <div
                     key={card.id}
-                    className="relative shrink-0"
+                    className="absolute bottom-3 transition-transform duration-200 ease-out will-change-transform"
+                    style={{
+                      left: `calc(50% - ${CARD_W / 2}px)`,
+                      transformOrigin: '50% 100%',
+                      // Place on the arc, tilt along it, then lift along the
+                      // card's own axis when hovered so it slides up out of the hand.
+                      transform: `translate(${x}px, ${y}px) rotate(${angle}deg) translateY(${
+                        isHovered ? -26 : 0
+                      }px)`,
+                      zIndex: isHovered ? 50 : i,
+                    }}
                     onMouseEnter={() => setHoveredCard(card)}
                     onMouseLeave={() => setHoveredCard(null)}
                   >
